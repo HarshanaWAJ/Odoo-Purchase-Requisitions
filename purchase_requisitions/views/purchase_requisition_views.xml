@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         FORM VIEW — purchase.requisition
+         Follows standard sale.order / purchase.order UI patterns
+    ════════════════════════════════════════════════════════════════ -->
+    <record id="view_purchase_requisition_form" model="ir.ui.view">
+        <field name="name">purchase.requisition.form</field>
+        <field name="model">purchase.requisition</field>
+        <field name="arch" type="xml">
+
+            <form string="Purchase Requisition">
+
+                <!-- ── HEADER ──────────────────────────────────────── -->
+                <header>
+
+                    <field name="is_current_approver" invisible="1"/>
+                    <button name="action_submit"
+                            type="object"
+                            string="Submit Request"
+                            class="btn-primary"
+                            invisible="state not in ('draft')"
+                            confirm="Are you sure you want to submit this requisition?"
+                    />
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-secondary"
+                            invisible="is_current_approver == False"
+                            confirm="Are you sure you want to approve this requisition?"
+                    />
+                    <button name="action_reject"
+                            type="object"
+                            string="Reject"
+                            class="btn-secondary"
+                            invisible="is_current_approver == False"
+                            confirm="Are you sure you want to reject this requisition?"
+                    />
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            class="btn-secondary"
+                            invisible="state in ('cancelled', 'approved')"
+                            confirm="Are you sure you want to cancel this requisition?"
+                    />
+                    <button name="action_create_purchase_order"
+                            type="object"
+                            string="Create Purchase Orders"
+                            class="btn-secondary"
+                            invisible="state not in ('approved') or state in ('done')"
+                            confirm="Are you sure you want to create purchase orders for this requisition?"
+                    />
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,submitted,approved,done"/>
+                </header>
+
+                <sheet>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-shopping-cart">
+                            <field name="purchase_order_count" widget="statinfo" string="Purchase Orders"/>
+                        </button>
+                    </div>
+
+                    <!-- ── TITLE (mirrors SO / PO header) ─────────── -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <!-- ── TOP FIELDS ──────────────────────────────── -->
+                    <group>
+                        <group>
+                            <field name="requester_id"/>
+                            <field name="requested_date"/>
+                            <field name="purchase_type_id"/>
+                        </group>
+                        <group>
+                            <!-- company_id kept hidden; currency shown read-only -->
+                            <field name="company_id" invisible="1"/>
+                            <field name="currency_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- ── LINES + NOTES ───────────────────────────── -->
+                    <notebook>
+
+                        <page string="Requisition Lines" readonly="state == 'approved'">
+                            <field name="line_ids" nolabel="1">
+                                <!-- editable="bottom" is the SO/PO standard -->
+                                <list editable="bottom"
+                                      create="state != 'approved'"
+                                      delete="state != 'approved'">
+                                    <field name="product_id"/>
+                                    <field name="vendor"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="unit_cost"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="show"/>
+                                    <field name="untaxed_subtotal" readonly="1" optional="show"/>
+                                    <field name="taxed_subtotal" readonly="1" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Notes">
+                            <field name="notes" placeholder="Internal notes…"/>
+                        </page>
+
+                    </notebook>
+
+                    <!-- ── TOTALS — exact SO/PO <group> pattern ──────── -->
+                    <!--
+                        The correct Odoo pattern (sale.order / purchase.order):
+                        • Outer <group> with class="oe_subtotal_footer oe_right"
+                        • Each row = <label/> + <field nolabel="1"/> as siblings
+                        • Separator row uses class="oe_subtotal_footer_separator"
+                          on BOTH the label and the field
+                    -->
+                    <group class="oe_subtotal_footer oe_right">
+
+                        <!-- Untaxed subtotal -->
+                        <label for="untaxed_amount"/>
+                        <field name="untaxed_amount" readonly="1" nolabel="1"/>
+
+                        <!-- Tax amount -->
+                        <label for="tax_amount"/>
+                        <field name="tax_amount" readonly="1" nolabel="1"/>
+
+                        <!-- Grand total — separator + bold, exactly like SO/PO -->
+                        <label for="amount_total"
+                               class="oe_subtotal_footer_separator"/>
+                        <field name="amount_total" readonly="1" nolabel="1"
+                               class="oe_subtotal_footer_separator o_bold"/>
+
+                    </group>
+
+                    <div class="clearfix"/>
+
+                </sheet>
+
+                <!-- ── CHATTER — explicit three-field form (Odoo 16/17/18 standard) ── -->
+                <chatter/>
+
+            </form>
+
+        </field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         LIST VIEW — purchase.requisition.line
+    ════════════════════════════════════════════════════════════════ -->
+    <record id="view_purchase_requisition_line_tree" model="ir.ui.view">
+        <field name="name">purchase.requisition.line.tree</field>
+        <field name="model">purchase.requisition.line</field>
+        <field name="arch" type="xml">
+
+            <list string="Requisition Lines">
+                <field name="product_id"/>
+                <field name="vendor"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="unit_cost"/>
+                <field name="untaxed_subtotal"/>
+                <field name="taxed_subtotal"/>
+            </list>
+
+        </field>
+    </record>
+
+    <record id="view_purchase_requisition_kanban" model="ir.ui.view">
+        <field name="name">purchase.requisition.kanban</field>
+        <field name="model">purchase.requisition</field>
+        <field name="arch" type="xml">
+
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="requested_date"/>
+                <field name="amount_total"/>
+                <field name="state"/>
+
+                <templates>
+
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_kanban_card">
+
+                            <div class="o_kanban_record_top">
+                                <strong>
+                                    <field name="name"/>
+                                </strong>
+                            </div>
+
+                            <div class="mt8">
+                                <div>
+                                    <i class="fa fa-user"/>
+                                    <field name="requester_id"/>
+                                </div>
+
+                                <div>
+                                    <i class="fa fa-calendar"/>
+                                    <field name="requested_date"/>
+                                </div>
+
+                                <div>
+                                    <i class="fa fa-money"/>
+                                    <field name="amount_total"/>
+                                </div>
+                            </div>
+
+                            <div class="mt8">
+                                <field name="state"
+                                       widget="badge"
+                                       decoration-success="state == 'done'"
+                                       decoration-info="state == 'approved'"
+                                       decoration-warning="state == 'submitted'"
+                                       decoration-danger="state == 'cancelled'"/>
+                            </div>
+
+                        </div>
+                    </t>
+
+                </templates>
+            </kanban>
+
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     SEARCH VIEW — purchase.requisition
+═══════════════════════════════════════════════════════════════ -->
+    <record id="view_purchase_requisition_search" model="ir.ui.view">
+        <field name="name">purchase.requisition.search</field>
+        <field name="model">purchase.requisition</field>
+        <field name="arch" type="xml">
+
+            <search>
+
+                <!-- Main search fields -->
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="state"/>
+                <field name="purchase_type_id"/>
+
+                <!-- Filters -->
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="Submitted" name="submitted" domain="[('state','=','submitted')]"/>
+                <filter string="Approved" name="approved" domain="[('state','=','approved')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state','=','cancelled')]"/>
+                <filter string="Done" name="done" domain="[('state','=','done')]"/>
+
+                <!-- Group By -->
+                <filter string="State" name="group_state" context="{'group_by':'state'}"/>
+                <filter string="Requester" name="group_requester" context="{'group_by':'requester_id'}"/>
+                <filter string="Purchase Type" name="group_type" context="{'group_by':'purchase_type_id'}"/>
+
+            </search>
+
+        </field>
+    </record>
+
+    <!-- Purchase Requisition List View -->
+    <record id="view_purchase_requisition_tree" model="ir.ui.view">
+        <field name="name">purchase.requisition.tree</field>
+        <field name="model">purchase.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Purchase Requisitions">
+
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="requested_date"/>
+                <field name="purchase_type_id" optional="show"/>
+                <field name="currency_id" optional="hide"/>
+                <field name="untaxed_amount" optional="show"/>
+                <field name="tax_amount" optional="show"/>
+                <field name="amount_total"/>
+                <field name="state"
+                       widget="badge"
+                       decoration-success="state == 'approved'"
+                       decoration-warning="state == 'submitted'"
+                       decoration-danger="state == 'cancelled'"/>
+
+            </list>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         ACTION
+    ════════════════════════════════════════════════════════════════ -->
+    <record id="action_purchase_requisition" model="ir.actions.act_window">
+        <field name="name">Purchase Requisitions</field>
+        <field name="res_model">purchase.requisition</field>
+        <field name="view_mode">list,form,kanban,search</field>
+    </record>
+
+</odoo>

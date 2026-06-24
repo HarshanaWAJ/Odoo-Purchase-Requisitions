@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_purchase_type_read_all,purchase.type read all,model_purchase_type,base.group_user,1,0,0,0
+access_purchase_type_admin,purchase.type admin,model_purchase_type,base.group_system,1,1,1,1
+access_purchase_type_approval_read_all,purchase.type.approval read all,model_purchase_type_approval,base.group_user,1,0,0,0
+access_purchase_type_approval_admin,purchase.type.approval admin,model_purchase_type_approval,base.group_system,1,1,1,1
+access_model_requisition_lines,access.model.requisition.lines,model_purchase_requisition_line,base.group_user,1,1,1,1
+access_model_requisition,access.model.requisition,model_purchase_requisition,base.group_user,1,1,1,1
+access_model_requisition_line,access.model.requisition.line,model_purchase_requisition_line,base.group_user,1,1,1,1
+access_model_requisition_approval,access.model.requisition.approval,model_purchase_requisition_approval,base.group_user,1,1,1,1

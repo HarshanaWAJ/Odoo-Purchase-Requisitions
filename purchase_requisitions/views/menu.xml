@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <menuitem id="menu_purchase_requisitions_root"
+              name="Purchase Requisitions"
+              web_icon="purchase_requisitions,static/description/icon.png"
+              sequence="10"/>
+
+    <menuitem id="purchase_requisition"
+              name="Purchase Requisitions"
+              parent="menu_purchase_requisitions_root"
+              action="action_purchase_requisition"
+              sequence="1"/>
+
+    <menuitem id="menu_purchase_type"
+              name="Configurations"
+              parent="menu_purchase_requisitions_root"
+              action="action_purchase_type"
+              sequence="2"
+              groups="base.group_system,purchase.group_purchase_manager"
+    />
+</odoo>
